@@ -17,8 +17,17 @@
       delay: 5
 
     - name: Install Remi repo
-      ansible.builtin.dnf:
-        name: "{{ redis_remi_repo_url }}"
-        state: present
-        update_cache: true
-        disable_gpg_check: true
+      block:
+        - name: Install Remi repo from redis_remi_repo_url
+          ansible.builtin.dnf:
+            name: "{{ redis_remi_repo_url }}"
+            state: present
+            update_cache: true
+            disable_gpg_check: true
+      rescue:
+        - name: Install Remi repo from redis_remi_repo_fallback_url
+          ansible.builtin.dnf:
+            name: "{{ redis_remi_repo_fallback_url }}"
+            state: present
+            update_cache: true
+            disable_gpg_check: true
