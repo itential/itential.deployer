@@ -1,6 +1,17 @@
 # Copyright (c) 2024, Itential, Inc
 # GNU General Public License v3.0+ (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
 ---
+# Set node type facts based on inventory group membership.
+# mongodb_primary group hosts get the primary role with higher priority.
+# mongodb_replica group hosts get the secondary role with lower priority.
+- name: Set MongoDB node type facts
+  ansible.builtin.set_fact:
+    mongodb_is_primary_node: "{{ 'mongodb_primary' in group_names }}"
+    mongodb_is_replica_node: "{{ 'mongodb_replica' in group_names }}"
+    mongodb_data_nodes: "{{ groups['mongodb_primary'] | default([]) + groups['mongodb_replica'] | default([]) }}"
+    mongodb_has_replicas: "{{ groups['mongodb_replica'] is defined and groups['mongodb_replica'] | length > 0 }}"
+  tags: always
+
 - name: Validate and set installation variables
   tags: always
   block:
