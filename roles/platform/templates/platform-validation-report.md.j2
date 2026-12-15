@@ -120,9 +120,9 @@ Host details not available
 - **webserver_https_port:** {{ platform_webserver_https_port.stdout | default('Unknown') }}
 - **webserver_https_key:** {{ platform_webserver_https_key.stdout | default('Unknown') }}
 - **webserver_https_cert:** {{ platform_webserver_https_cert.stdout | default('Unknown') }}
-- **log_file:** {{ platform_log_directory.stdout + "/" + platform_log_file.stdout | default('Unknown') }}
+- **log_file:** {{ platform_log_directory.stdout | default(platform_log_dir, true) }}/{{ platform_log_file.stdout | default('itential-platform.log', true) }}
 - **log_level:** {{ platform_log_level.stdout | default('Unknown') }}
-- **webserver_log_file:** {{ platform_webserver_log_directory.stdout + "/" + platform_webserver_log_filename.stdout | default('Unknown') }}
+- **webserver_log_file:** {{ platform_webserver_log_directory.stdout | default(platform_log_dir, true) }}/{{ platform_webserver_log_filename.stdout | default('webserver.log', true) }}
 
 ---
 
@@ -245,13 +245,13 @@ MongoDB TLS is disabled (`platform_mongo_tls_enabled: false`).
 
 ## Log Files
 
-{% if platform_log_file is defined and platform_log_file_stat.stat is defined and platform_log_file_stat.stat.exists %}
+{% if platform_log_file_stat.stat is defined and platform_log_file_stat.stat.exists %}
 - **Log files exist:** YES ✓
 - **Log files permissions:** {{ platform_log_file_stat.stat.mode | default('N/A') }}
 {% else %}
 - **Log files exist:** NO ✗
 {% endif %}
-{% if platform_web_log_file is defined and platform_web_log_file_stat.stat is defined and platform_web_log_file_stat.stat.exists %}
+{% if platform_web_log_file_stat.stat is defined and platform_web_log_file_stat.stat.exists %}
 - **Web log files exist:** YES ✓
 - **Web log files permissions:** {{ platform_web_log_file_stat.stat.mode | default('N/A') }}
 {% else %}
