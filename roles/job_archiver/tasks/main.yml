@@ -1,0 +1,29 @@
+# Copyright (c) 2024, Itential, Inc
+# GNU General Public License v3.0+ (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
+---
+- name: Validate vars
+  ansible.builtin.include_tasks:
+    file: validate-vars.yml
+  tags: always
+
+- name: Install and configure the job archiver
+  block:
+    - name: Create the archiver user and directories
+      tags: job_archiver_user
+      ansible.builtin.include_tasks:
+        file: create-user.yml
+
+    - name: Install the archiver binary
+      tags: job_archiver_install
+      ansible.builtin.include_tasks:
+        file: install-archiver.yml
+
+    - name: Configure the archiver and its wrapper script
+      tags: job_archiver_configure
+      ansible.builtin.include_tasks:
+        file: configure-archiver.yml
+
+    - name: Schedule the daily run
+      tags: job_archiver_schedule
+      ansible.builtin.include_tasks:
+        file: schedule-archiver.yml

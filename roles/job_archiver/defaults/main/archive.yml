@@ -1,0 +1,67 @@
+# Copyright (c) 2024, Itential, Inc
+# GNU General Public License v3.0+ (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
+---
+#########################
+# WHAT GETS ARCHIVED    #
+#########################
+
+# Jobs that completed, were canceled or ended in error more than this many days ago (midnight UTC
+# of today minus N days) are archived, together with their tasks and job data.
+job_archiver_cutoff_days: 30
+
+# Leave jobs that ended in "error" alone and archive only completed and canceled jobs.
+job_archiver_ignore_error_jobs: false
+
+# Export the archived documents to JSONL files, one run directory per run.
+job_archiver_export_enabled: true
+
+# Delete the archived documents from MongoDB after they are exported. This is the step that
+# actually shrinks the database, and it is off by default so that nothing is removed until you have
+# looked at a few exports. Set it to true to archive and delete.
+job_archiver_delete_enabled: false
+
+# Documents processed per batch, and the pause between batches. Lower the batch size or raise the
+# delay to reduce the load on MongoDB.
+job_archiver_batch_size: 500
+job_archiver_batch_delay_ms: 250
+
+# Where MongoDB reads are routed. secondaryPreferred keeps the export off the primary.
+job_archiver_read_preference: secondaryPreferred
+
+#########################
+# EXPORT AS tar.gz      #
+#########################
+
+# Directory the exports of each run are written to.
+job_archiver_export_dir: "{{ job_archiver_data_dir }}/runs"
+
+# Pack each run's export directory into <run>.tar.gz and remove the directory.
+job_archiver_compress_export: true
+
+# Delete exports older than this many days. 0 keeps them forever.
+job_archiver_export_retention_days: 30
+
+#########################
+# SCHEDULE              #
+#########################
+
+# Create the daily cron entry.
+job_archiver_schedule_enabled: true
+
+# When the daily run starts, in the target's local time.
+job_archiver_schedule_hour: "2"
+job_archiver_schedule_minute: "0"
+
+# The cron file under /etc/cron.d.
+job_archiver_cron_file: archiver
+
+#########################
+# LOGGING               #
+#########################
+
+# The archiver writes its own rotating log in job_archiver_log_dir.
+job_archiver_log_file: archiver.log
+job_archiver_log_max_size_mb: 100
+job_archiver_log_max_backups: 7
+job_archiver_log_max_age_days: 30
+job_archiver_log_compress: true

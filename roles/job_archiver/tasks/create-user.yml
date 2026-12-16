@@ -1,0 +1,32 @@
+# Copyright (c) 2024, Itential, Inc
+# GNU General Public License v3.0+ (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
+---
+- name: Create the archiver group
+  ansible.builtin.group:
+    name: "{{ job_archiver_group }}"
+    system: true
+
+- name: Create the archiver user
+  ansible.builtin.user:
+    name: "{{ job_archiver_user }}"
+    group: "{{ job_archiver_group }}"
+    home: "{{ job_archiver_data_dir }}"
+    shell: /usr/sbin/nologin
+    comment: Itential job archiver
+    system: true
+    create_home: false
+
+- name: Create the archiver directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ job_archiver_group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ job_archiver_config_dir }}", owner: root, mode: "0750" }
+    - { path: "{{ job_archiver_data_dir }}", owner: "{{ job_archiver_user }}", mode: "0750" }
+    - { path: "{{ job_archiver_export_dir }}", owner: "{{ job_archiver_user }}", mode: "0750" }
+    - { path: "{{ job_archiver_log_dir }}", owner: "{{ job_archiver_user }}", mode: "0750" }
+  loop_control:
+    label: "{{ item.path }}"

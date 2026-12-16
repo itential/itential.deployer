@@ -1,0 +1,45 @@
+# Copyright (c) 2024, Itential, Inc
+# GNU General Public License v3.0+ (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
+---
+- name: Copy the MongoDB CA certificate
+  ansible.builtin.copy:
+    src: "{{ job_archiver_mongo_tls_ca_src }}"
+    dest: "{{ job_archiver_mongo_tls_ca_file }}"
+    owner: root
+    group: "{{ job_archiver_group }}"
+    mode: "0640"
+  when:
+    - job_archiver_mongo_tls_enabled | bool
+    - job_archiver_mongo_tls_ca_src | length > 0
+
+- name: Check that the MongoDB CA certificate exists on the target
+  ansible.builtin.stat:
+    path: "{{ job_archiver_mongo_tls_ca_file }}"
+  register: job_archiver_ca_stat
+  when: job_archiver_mongo_tls_enabled | bool
+
+- name: Fail if the MongoDB CA certificate is missing
+  ansible.builtin.assert:
+    that: job_archiver_ca_stat.stat.exists
+    fail_msg: >-
+      {{ job_archiver_mongo_tls_ca_file }} does not exist on the target. Set
+      job_archiver_mongo_tls_ca_src to a CA file on the control node, or point
+      job_archiver_mongo_tls_ca_file at an existing one
+  when: job_archiver_mongo_tls_enabled | bool
+
+- name: Write the archiver configuration
+  ansible.builtin.template:
+    src: archiver.yaml.j2
+    dest: "{{ job_archiver_config_dir }}/archiver.yaml"
+    owner: root
+    group: "{{ job_archiver_group }}"
+    mode: "0640"
+  no_log: true
+
+- name: Install the wrapper script
+  ansible.builtin.template:
+    src: run-archiver.sh.j2
+    dest: "{{ job_archiver_wrapper_path }}"
+    owner: root
+    group: root
+    mode: "0755"
