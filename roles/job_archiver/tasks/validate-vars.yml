@@ -1,0 +1,86 @@
+# Copyright (c) 2024, Itential, Inc
+# GNU General Public License v3.0+ (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
+---
+- name: Validate job archiver variables
+  tags: always
+  block:
+    - name: Validate the retention and batch settings
+      ansible.builtin.assert:
+        that:
+          - job_archiver_cutoff_days | int >= 1
+          - job_archiver_batch_size | int >= 1
+          - job_archiver_batch_delay_ms | int >= 0
+          - job_archiver_export_retention_days | int >= 0
+          - job_archiver_schedule_hour | string is regex('^(\*|[0-9]|1[0-9]|2[0-3])$')
+          - job_archiver_schedule_minute | string is regex('^(\*|[0-9]|[1-5][0-9])$')
+        fail_msg: >-
+          job_archiver_cutoff_days, job_archiver_batch_size must be at least 1;
+          job_archiver_batch_delay_ms and job_archiver_export_retention_days must not be negative;
+          job_archiver_schedule_hour must be 0-23 and job_archiver_schedule_minute 0-59
+
+    - name: Validate that the archiver does something
+      ansible.builtin.assert:
+        that: (job_archiver_export_enabled | bool) or (job_archiver_delete_enabled | bool)
+        fail_msg: >-
+          job_archiver_export_enabled and job_archiver_delete_enabled are both false, so a run
+          would do nothing
+
+    - name: Validate the MongoDB connection settings
+      ansible.builtin.assert:
+        that:
+          - job_archiver_mongo_url | length > 0
+          - job_archiver_mongo_db_name | length > 0
+        fail_msg: job_archiver_mongo_url and job_archiver_mongo_db_name are required
+
+    - name: Validate the MongoDB credentials
+      ansible.builtin.assert:
+        that:
+          - job_archiver_mongo_user | length > 0
+          - job_archiver_mongo_password | length > 0
+        fail_msg: >-
+          job_archiver_mongo_user and job_archiver_mongo_password are required when
+          job_archiver_mongo_auth_enabled is true (they follow platform_mongo_user and
+          platform_mongo_password when those are set for the host)
+      when: job_archiver_mongo_auth_enabled | bool
+
+    - name: Validate that the MongoDB URL carries no credentials
+      ansible.builtin.assert:
+        that: >-
+          '@' not in (job_archiver_mongo_url | regex_replace('^[a-z+]+://', '')
+          | regex_replace('[/?].*$', ''))
+        fail_msg: >-
+          job_archiver_mongo_url must not contain credentials; set job_archiver_mongo_user and
+          job_archiver_mongo_password instead
+
+    - name: Validate the offline binary exists on the control node
+      ansible.builtin.stat:
+        path: "{{ job_archiver_offline_binary_src }}"
+      delegate_to: localhost
+      become: false
+      register: job_archiver_offline_binary_stat
+      when: offline_install_enabled | default(false) | bool
+
+    - name: Fail if the offline binary is missing
+      ansible.builtin.assert:
+        that: job_archiver_offline_binary_stat.stat.exists
+        fail_msg: >-
+          Offline install: {{ job_archiver_offline_binary_src }} was not found on the control node
+      when: offline_install_enabled | default(false) | bool
+
+    - name: Validate the TLS CA source file
+      ansible.builtin.stat:
+        path: "{{ job_archiver_mongo_tls_ca_src }}"
+      delegate_to: localhost
+      become: false
+      register: job_archiver_ca_src_stat
+      when:
+        - job_archiver_mongo_tls_enabled | bool
+        - job_archiver_mongo_tls_ca_src | length > 0
+
+    - name: Fail if the TLS CA source file is missing
+      ansible.builtin.assert:
+        that: job_archiver_ca_src_stat.stat.exists
+        fail_msg: "{{ job_archiver_mongo_tls_ca_src }} was not found on the control node"
+      when:
+        - job_archiver_mongo_tls_enabled | bool
+        - job_archiver_mongo_tls_ca_src | length > 0

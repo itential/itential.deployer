@@ -39,6 +39,7 @@ Also requires the `jmespath` Python module on the control node.
 | `nginx.yml` | `itential.deployer.nginx` | Install and configure nginx (wraps `nginxinc.nginx` and `nginxinc.nginx_config`) |
 | `nginx_install.yml` | `itential.deployer.nginx_install` | Install nginx only |
 | `nginx_configure.yml` | `itential.deployer.nginx_configure` | Configure nginx, SELinux booleans, firewalld port, restart |
+| `job_archiver.yml` | `itential.deployer.job_archiver` | Install and configure the job archiver (daily export, optional delete) on `job_archiver` hosts |
 | `patch_platform.yml` | `itential.deployer.patch_platform` | Upgrade Itential Platform in-place |
 | `patch_gateway.yml` | `itential.deployer.patch_gateway` | Upgrade IAG in-place |
 | `certify.yml` | `itential.deployer.certify` | Run all certification playbooks (Redis + MongoDB + Platform) |
@@ -83,6 +84,7 @@ Also requires the `jmespath` Python module on the control node.
 | `redis` | Installs and configures Redis (from source or repo) and Redis Sentinel: auth, TLS, replication, SELinux. |
 | `platform` | Installs and configures Itential Platform: NodeJS, Python, RPM packages, adapters, properties file, TLS certs, Vault, SELinux. |
 | `gateway` | Installs and configures Itential Automation Gateway (IAG): Python venv, Ansible, Nornir, TLS certs, systemd service, SELinux. |
+| `job_archiver` | Installs and configures the Itential job archiver: archiver user, release binary, MongoDB connection config, daily cron run that exports old jobs to tar.gz and optionally deletes them. |
 
 ## Key Global Variables
 

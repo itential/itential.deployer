@@ -1,0 +1,46 @@
+# Copyright (c) 2024, Itential, Inc
+# GNU General Public License v3.0+ (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
+---
+- name: Install the packages the scheduled run needs
+  ansible.builtin.package:
+    name: "{{ job_archiver_packages }}"
+    state: present
+  when:
+    - job_archiver_packages | length > 0
+    - not (offline_install_enabled | default(false) | bool)
+
+- name: Download the archiver binary
+  ansible.builtin.get_url:
+    url: "{{ job_archiver_download_url }}"
+    dest: "{{ job_archiver_install_path }}-{{ job_archiver_version }}"
+    checksum: "{{ job_archiver_checksum | default(omit, true) }}"
+    owner: root
+    group: root
+    mode: "0755"
+  register: job_archiver_download
+  until: job_archiver_download is succeeded
+  retries: 3
+  delay: 5
+  when: not (offline_install_enabled | default(false) | bool)
+
+- name: Copy the archiver binary from the control node
+  ansible.builtin.copy:
+    src: "{{ job_archiver_offline_binary_src }}"
+    dest: "{{ job_archiver_install_path }}-{{ job_archiver_version }}"
+    owner: root
+    group: root
+    mode: "0755"
+  when: offline_install_enabled | default(false) | bool
+
+- name: Point the archiver path at the installed version
+  ansible.builtin.file:
+    src: "{{ job_archiver_install_path }}-{{ job_archiver_version }}"
+    dest: "{{ job_archiver_install_path }}"
+    state: link
+    force: true
+
+- name: Check the installed archiver version
+  ansible.builtin.command:
+    cmd: "{{ job_archiver_install_path }} --version"
+  register: job_archiver_version_check
+  changed_when: false

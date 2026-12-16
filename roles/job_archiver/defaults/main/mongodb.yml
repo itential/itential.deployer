@@ -1,0 +1,40 @@
+# Copyright (c) 2024, Itential, Inc
+# GNU General Public License v3.0+ (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
+---
+# The archiver connects straight to MongoDB. Each default below follows the matching
+# platform_mongo_* variable when the target host is also a Platform host (or the inventory sets it
+# for the whole group), so a host that runs Platform needs no extra settings.
+
+# The MongoDB connection string. For a replica set this lists all members. Do not put credentials
+# in it: the role adds job_archiver_mongo_user and job_archiver_mongo_password.
+job_archiver_mongo_url: "{{ platform_mongo_url | default('mongodb://localhost:27017') }}"
+
+# The database that holds the Platform jobs, tasks and job_data collections.
+job_archiver_mongo_db_name: "{{ platform_mongo_db_name | default('itential') }}"
+
+# Connect with a username and password.
+job_archiver_mongo_auth_enabled: "{{ platform_mongo_auth_enabled | default(true) }}"
+
+# The account the archiver connects as. It needs to read and, when deleting, remove documents in
+# the jobs, tasks, job_data, job_data.files and job_data.chunks collections of the database.
+job_archiver_mongo_user: "{{ platform_mongo_user | default('') }}"
+job_archiver_mongo_password: "{{ platform_mongo_password | default('') }}"
+
+# The database the account authenticates against. Empty uses the driver default.
+job_archiver_mongo_auth_db: "{{ platform_mongo_auth_db | default('') }}"
+
+# Use the CA below when connecting. Atlas (mongodb+srv://) negotiates TLS by itself.
+job_archiver_mongo_tls_enabled: "{{ platform_mongo_tls_enabled | default(true) }}"
+
+# Where the CA certificate (PEM) lives on the target.
+job_archiver_mongo_tls_ca_file: "{{ job_archiver_config_dir }}/mongodb-ca.crt"
+
+# A CA file on the control node to copy to job_archiver_mongo_tls_ca_file. Defaults to the same CA
+# the Platform uses when platform_mongodb_pki_src_dir is set. Leave empty if the CA is already on
+# the target; the role then only checks that the file exists.
+job_archiver_mongo_tls_ca_src: >-
+  {{ (platform_mongodb_pki_src_dir ~ '/' ~ platform_mongodb_ca_file | default('ca-bundle.crt'))
+  if (platform_mongodb_pki_src_dir | default('')) != '' else '' }}
+
+# Skip verifying the MongoDB server certificate. Insecure.
+job_archiver_mongo_tls_skip_verify: false

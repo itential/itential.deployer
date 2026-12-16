@@ -1,0 +1,63 @@
+#!/bin/bash
+# {{ ansible_managed }}
+#
+# Runs itential-job-archiver once: exports the jobs older than {{ job_archiver_cutoff_days }} days
+# into a dated directory{{ ', packs it into a tar.gz' if job_archiver_compress_export | bool else '' }}{{ ' and deletes the archived records from MongoDB' if job_archiver_delete_enabled | bool else '' }}.
+# Started daily by cron; can also be run by hand as the {{ job_archiver_user }} user.
+set -uo pipefail
+umask 027
+
+ARCHIVER="{{ job_archiver_install_path }}"
+CONFIG="{{ job_archiver_config_dir }}/archiver.yaml"
+EXPORT_ROOT="{{ job_archiver_export_dir }}"
+RETENTION_DAYS={{ job_archiver_export_retention_days | int }}
+LOCK="{{ job_archiver_data_dir }}/archiver.lock"
+
+log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) run-archiver: $*"; }
+
+# Never run two archivers at once: a second one would export and delete the same jobs.
+exec 9>"$LOCK"
+if ! flock -n 9; then
+  log "another run is still in progress, skipping"
+  exit 0
+fi
+
+RUN_ID="$(date -u +%Y-%m-%dT%H%M%SZ)"
+RUN_DIR="$EXPORT_ROOT/$RUN_ID"
+mkdir -p "$RUN_DIR"
+cd "{{ job_archiver_data_dir }}" || exit 1
+
+log "starting, output in $RUN_DIR"
+"$ARCHIVER" --config "$CONFIG" --output-dir "$RUN_DIR" --ids-file "$RUN_DIR/job-ids.json"
+status=$?
+if [ "$status" -ne 0 ]; then
+  # Keep whatever was exported: it is the only copy of anything already deleted.
+  log "archiver failed with exit code $status; leaving $RUN_DIR in place"
+  exit "$status"
+fi
+
+# A run with nothing to archive leaves only the (empty) ids file behind.
+if [ -z "$(find "$RUN_DIR" -maxdepth 1 -name '*.jsonl' -print -quit)" ]; then
+  log "no jobs matched, removing the empty run directory"
+  rm -rf "$RUN_DIR"
+else
+{% if job_archiver_compress_export | bool %}
+  if tar -czf "$RUN_DIR.tar.gz.partial" -C "$EXPORT_ROOT" "$RUN_ID" \
+    && mv "$RUN_DIR.tar.gz.partial" "$RUN_DIR.tar.gz"; then
+    rm -rf "$RUN_DIR"
+    log "exported to $RUN_DIR.tar.gz"
+  else
+    rm -f "$RUN_DIR.tar.gz.partial"
+    log "could not create $RUN_DIR.tar.gz; leaving $RUN_DIR in place"
+    exit 1
+  fi
+{% else %}
+  log "exported to $RUN_DIR"
+{% endif %}
+fi
+
+if [ "$RETENTION_DAYS" -gt 0 ]; then
+  find "$EXPORT_ROOT" -mindepth 1 -maxdepth 1 -mtime +"$RETENTION_DAYS" \
+    \( -name '*.tar.gz' -o -type d \) -exec rm -rf {} +
+fi
+log "finished"
