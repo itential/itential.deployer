@@ -744,19 +744,17 @@
 
 - name: Check Itential log file exists
   ansible.builtin.stat:
-    path: "{{ platform_log_directory.stdout }}/{{ platform_log_file.stdout }}"
+    path: "{{ platform_log_directory.stdout | default(platform_log_dir, true) }}/{{ platform_log_file.stdout | default('itential-platform.log', true) }}"
   register: platform_log_file_stat
   ignore_errors: true
   changed_when: false
-  when: platform_log_file.stdout
 
 - name: Check Itential web server log file exists
   ansible.builtin.stat:
-    path: "{{ platform_webserver_log_directory.stdout }}/{{ platform_webserver_log_filename.stdout }}"
+    path: "{{ platform_webserver_log_directory.stdout | default(platform_log_dir, true) }}/{{ platform_webserver_log_filename.stdout | default('webserver.log', true) }}"
   register: platform_web_log_file_stat
   ignore_errors: true
   changed_when: false
-  when: platform_webserver_log_filename.stdout
 
 # ============================================================================
 # CONFIRM MONGODB CLIENT TLS
