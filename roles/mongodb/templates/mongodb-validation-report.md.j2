@@ -240,7 +240,9 @@ Not tested (CA missing)
 **Connection Test Results:**
 - **admin:** {{ 'PASSED ✓' if (mongodb_ping is defined and mongodb_ping.rc == 0) else 'FAILED ✗' }}
 - **itential:** {{ 'PASSED ✓' if (mongodb_user_itential_ping is defined and mongodb_user_itential_ping.rc == 0) else 'FAILED ✗' }}
+{% if mongodb_monitor_user_enabled | bool %}
 - **monitor:** {{ 'PASSED ✓' if ((mongodb_user_monitor_ping.rc | default(-1)) == 0) else 'FAILED ✗' }}
+{% endif %}
 {% else %}
 No users found or unable to retrieve user list
 {% endif %}
