@@ -41,7 +41,7 @@
     - name: Validate Itential Platform packages array contains only RPMs
       ansible.builtin.assert:
         that: "{{ item.endswith('.rpm') }}"
-        fail_msg: platform_packages can only contain RPM packages ending in .rpm"
+        fail_msg: platform_packages can only contain RPM packages ending in .rpm
       loop: "{{ platform_packages }}"
       when: not offline_install_enabled | bool
 
