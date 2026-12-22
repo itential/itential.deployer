@@ -18,6 +18,10 @@
     offline_src_dir: "{{ platform_offline_target_node_rpms_dir }}/python"
     offline_dest_dir: "{{ platform_offline_control_node_rpms_dir }}/python"
 
+- name: Create itential user
+  ansible.builtin.include_tasks:
+    file: create-itential-user.yml
+
 - name: Install Python
   ansible.builtin.include_tasks:
     file: install-python.yml
