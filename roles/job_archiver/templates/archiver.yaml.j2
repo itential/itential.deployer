@@ -1,0 +1,48 @@
+{#- The MongoDB URI is built here so the credentials are URL-encoded and never written to a task log. -#}
+{% set url = job_archiver_mongo_url | trim %}
+{% set scheme = url.split('://', 1)[0] %}
+{% set rest = url.split('://', 1)[1] %}
+{% set creds = '' %}
+{% if job_archiver_mongo_auth_enabled | bool %}
+{% set creds = (job_archiver_mongo_user | string | urlencode | replace('/', '%2F')) ~ ':' ~ (job_archiver_mongo_password | string | urlencode | replace('/', '%2F')) ~ '@' %}
+{% endif %}
+{% set uri = scheme ~ '://' ~ creds ~ rest %}
+{% if job_archiver_mongo_auth_enabled | bool and (job_archiver_mongo_auth_db | string | length) > 0 and 'authSource=' not in uri %}
+{% if '?' in rest %}
+{% set uri = uri ~ '&authSource=' ~ job_archiver_mongo_auth_db %}
+{% elif '/' in rest %}
+{% set uri = uri ~ '?authSource=' ~ job_archiver_mongo_auth_db %}
+{% else %}
+{% set uri = uri ~ '/?authSource=' ~ job_archiver_mongo_auth_db %}
+{% endif %}
+{% endif %}
+# {{ ansible_managed }}
+# Configuration of itential-job-archiver. Holds MongoDB credentials, so keep it readable only by
+# root and the archiver group.
+
+uri: {{ uri | to_json }}
+database: {{ job_archiver_mongo_db_name | to_json }}
+
+# Archive jobs that completed, were canceled or errored more than this many days ago.
+cutoff-days: {{ job_archiver_cutoff_days | int }}
+ignore-error: {{ job_archiver_ignore_error_jobs | bool | lower }}
+
+# The wrapper script passes --output-dir and --ids-file for each run.
+export: {{ job_archiver_export_enabled | bool | lower }}
+delete: {{ job_archiver_delete_enabled | bool | lower }}
+
+batch-size: {{ job_archiver_batch_size | int }}
+batch-delay-ms: {{ job_archiver_batch_delay_ms | int }}
+read-preference: {{ job_archiver_read_preference | to_json }}
+
+{% if job_archiver_mongo_tls_enabled | bool %}
+tls-ca-file: {{ job_archiver_mongo_tls_ca_file | to_json }}
+tls-skip-verify: {{ job_archiver_mongo_tls_skip_verify | bool | lower }}
+{% endif %}
+
+log-dir: {{ job_archiver_log_dir | to_json }}
+log-file: {{ job_archiver_log_file | to_json }}
+log-max-size-mb: {{ job_archiver_log_max_size_mb | int }}
+log-max-backups: {{ job_archiver_log_max_backups | int }}
+log-max-age-days: {{ job_archiver_log_max_age_days | int }}
+log-compress: {{ job_archiver_log_compress | bool | lower }}

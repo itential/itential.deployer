@@ -1,0 +1,53 @@
+# Copyright (c) 2024, Itential, Inc
+# GNU General Public License v3.0+ (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
+---
+###########
+# INSTALL #
+###########
+
+# Release of itential/job-and-task-archiver to install (a GitHub release tag).
+job_archiver_version: v1.3.0
+
+# CPU architecture of the release binary. Releases are published for linux amd64 and arm64.
+job_archiver_arch: >-
+  {{ 'arm64' if ansible_facts['architecture'] in ['aarch64', 'arm64'] else 'amd64' }}
+
+# Where the release binary is downloaded from (online installs).
+job_archiver_download_url: >-
+  https://github.com/itential/job-and-task-archiver/releases/download/{{ job_archiver_version
+  }}/itential-job-archiver-linux-{{ job_archiver_arch }}
+
+# Optional checksum of the downloaded binary in ansible.builtin.get_url format,
+# for example "sha256:<hash>". Releases do not publish checksum files, so compute it
+# yourself from a binary you trust.
+job_archiver_checksum: ""
+
+# Offline installs (offline_install_enabled: true): the binary is copied from the control node.
+job_archiver_offline_binary_src: >-
+  {{ offline_control_node_root }}/job_archiver/itential-job-archiver-linux-{{ job_archiver_arch }}
+
+# Where the binary is installed on the target.
+job_archiver_install_path: /usr/local/bin/itential-job-archiver
+
+# OS packages the scheduled run needs: tar and flock for the wrapper script, cron for the schedule.
+# Skipped for offline installs. Set to [] if your image already has them.
+job_archiver_packages:
+  - tar
+  - util-linux
+  - cronie
+
+###########
+# OS USER #
+###########
+
+# The unprivileged OS user and group that run the archiver. It has no login shell.
+job_archiver_user: archiver
+job_archiver_group: archiver
+
+# Directories. The data directory holds the exports of each run.
+job_archiver_config_dir: /etc/archiver
+job_archiver_data_dir: /var/lib/archiver
+job_archiver_log_dir: /var/log/archiver
+
+# The wrapper script that cron runs.
+job_archiver_wrapper_path: /usr/local/sbin/run-archiver

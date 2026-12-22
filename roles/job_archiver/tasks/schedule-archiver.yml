@@ -1,0 +1,19 @@
+# Copyright (c) 2024, Itential, Inc
+# GNU General Public License v3.0+ (see LICENSE or https://www.gnu.org/licenses/gpl-3.0.txt)
+---
+- name: Enable and start the cron service
+  ansible.builtin.service:
+    name: crond
+    state: started
+    enabled: true
+  when: job_archiver_schedule_enabled | bool
+
+- name: Create the daily archiver cron entry
+  ansible.builtin.cron:
+    name: Itential job archiver
+    cron_file: "{{ job_archiver_cron_file }}"
+    user: "{{ job_archiver_user }}"
+    minute: "{{ job_archiver_schedule_minute }}"
+    hour: "{{ job_archiver_schedule_hour }}"
+    job: "{{ job_archiver_wrapper_path }}"
+    state: "{{ 'present' if job_archiver_schedule_enabled | bool else 'absent' }}"
