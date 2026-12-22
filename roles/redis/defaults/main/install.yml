@@ -26,5 +26,9 @@ redis_build_packages:
 #  - redis_packages contains 'remi'
 redis_remi_repo_url: "http://rpms.remirepo.net/enterprise/remi-release-\
                      {{ ansible_distribution_version }}.rpm"
+# Used only when redis_remi_repo_url fails, for example when Remi has not yet
+# published an RPM for a new OS point release.
+redis_remi_repo_fallback_url: "http://rpms.remirepo.net/enterprise/remi-release-\
+                              {{ ansible_distribution_major_version }}.rpm"
 redis_epel_repo_url: "https://dl.fedoraproject.org/pub/epel/epel-release-latest-\
                      {{ ansible_distribution_major_version }}.noarch.rpm"
